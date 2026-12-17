@@ -3,7 +3,7 @@
 # Upstream stopped publishing the gitpod/openvscode-server Docker Hub image
 # after 1.105.1 (Oct 2025), so this image is built from the latest official
 # OpenVSCode Server release tarball, mirroring upstream's Dockerfile recipe.
-FROM buildpack-deps:24.04-curl
+FROM buildpack-deps:26.10-curl
 
 ARG OPENVSCODE_VERSION=1.109.5
 ARG OPENVSCODE_SERVER_ROOT="/home/.openvscode-server"
