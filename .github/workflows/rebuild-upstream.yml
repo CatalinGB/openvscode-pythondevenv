@@ -1,0 +1,86 @@
+name: Rebuild on upstream release
+
+on:
+  schedule:
+    # Check daily for a new OpenVSCode Server release.
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "OpenVSCode Server version to build (blank = latest stable upstream release)"
+        required: false
+        type: string
+      force:
+        description: "Rebuild even if the image tag for this upstream version already exists"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.upstream.outputs.version }}
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - name: Resolve upstream release
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="${REQUESTED_VERSION:-}"
+          if [ -z "${version}" ]; then
+            tag="$(gh api repos/gitpod-io/openvscode-server/releases/latest --jq .tag_name)"
+            version="${tag#openvscode-server-v}"
+          fi
+          if [ -z "${version}" ]; then
+            echo "Could not determine the OpenVSCode Server version" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "Latest OpenVSCode Server version: ${version}"
+
+      - name: Set lowercase image name
+        run: echo "IMAGE_NAME=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Log into GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check if image tag already exists
+        id: check
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          if [ "${FORCE:-false}" = "true" ]; then
+            echo "Forced rebuild requested."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if docker manifest inspect "ghcr.io/${IMAGE_NAME}:${VERSION}" >/dev/null 2>&1; then
+            echo "ghcr.io/${IMAGE_NAME}:${VERSION} already exists; skipping build."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ghcr.io/${IMAGE_NAME}:${VERSION} does not exist yet; building."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    uses: ./.github/workflows/docker-publish.yml
+    with:
+      openvscode_version: ${{ needs.check.outputs.version }}
+      push: true

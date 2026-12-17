@@ -1,0 +1,14 @@
+smart-importer==1.2
+argh==0.31.3
+argcomplete==3.9.1
+pre-commit==4.7.0
+beanprice==2.1.0
+beancount==3.2.3
+beancount-import==1.5.0
+nordigen==1.4.2
+thefuzz==0.22.1
+tariochbctools==1.9.2
+fava-dashboards==2.1.0
+flake8==7.5.0
+babel==2.19.0
+packaging==26.4
