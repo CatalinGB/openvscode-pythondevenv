@@ -1,6 +1,6 @@
 smart-importer==1.2
 argh==0.31.3
-argcomplete==3.9.1
+argcomplete==3.9.3
 pre-commit==4.7.0
 beanprice==2.1.0
 beancount==3.2.3
