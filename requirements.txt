@@ -7,7 +7,7 @@ beancount==3.2.3
 beancount-import==1.5.0
 nordigen==1.4.2
 thefuzz==0.22.1
-tariochbctools==1.9.2
+tariochbctools==1.10.0
 fava-dashboards==2.1.0
 flake8==7.5.0
 babel==2.19.0
